@@ -1,300 +1,361 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Relógio Exposição</title>
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barra Flutuante — Expositio</title>
   <style>
     :root {
-      --bg: #020617;
-      --pill: rgba(15, 23, 42, 0.96);
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --warn-bg: #451a03;
+      --pill-bg: rgba(18, 24, 36, 0.94);
+      --pill-border: rgba(120, 150, 195, 0.28);
+      --text: #eef3fa;
+      --muted: #98a6ba;
+      --accent: #2563eb;
       --warn: #f59e0b;
-      --danger-bg: #450a0a;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+    * { box-sizing: border-box; }
+
     html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-    }
-    .stage {
+      margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
+      background: transparent;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
     }
-    .widget {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
+
+    .float-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+      height: 46px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+      width: max-content;
       max-width: calc(100vw - 16px);
-      background: var(--pill);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      touch-action: none;
-      z-index: 9999;
+      user-select: none;
     }
-    .widget.warning { background: var(--warn-bg); border-color: var(--warn); }
-    .widget.overtime { animation: blink 0.85s infinite; }
-    @keyframes blink {
-      0%, 100% { background: var(--danger-bg); border-color: var(--danger); }
-      50% { background: #991b1b; border-color: #fca5a5; }
-    }
-    .handle { color: var(--muted); cursor: grab; font-size: 13px; padding: 0 2px; }
-    .btn {
-      border: 0;
-      border-radius: 999px;
-      height: 28px;
-      min-width: 28px;
-      padding: 0 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.09);
-      cursor: pointer;
+
+    .drag-handle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      width: 16px;
+      color: rgba(152, 166, 186, 0.55);
+      font-size: 0.78rem;
+      letter-spacing: -2px;
+      cursor: grab;
+      touch-action: none;
     }
-    .btn.play { background: #0284c7; }
-    .btn.pip { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
-    .sep { width: 1px; height: 18px; background: rgba(148, 163, 184, 0.25); }
-    .meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .meta strong { color: var(--text); font-weight: 600; }
-    .timer {
-      font-size: 19px;
-      font-weight: 800;
+    .drag-handle:active { cursor: grabbing; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border-radius: 999px;
+      height: 30px;
+      padding: 0 9px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.13); }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-play {
+      width: 30px;
+      padding: 0;
+      background: var(--accent);
+      border-color: rgba(96, 165, 250, 0.45);
+      color: #fff;
+    }
+    .btn-play:hover { background: #3b82f6; }
+
+    .btn-icon {
+      width: 30px;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+
+    .btn-step {
+      padding: 0 7px;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.3px;
-      padding: 0 2px;
+      color: #cbd5e1;
     }
-    .clocks {
+
+    .target-pill {
+      padding: 0 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 1px;
+    }
+
+    .elapsed {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px;
+      border-radius: 8px;
+      color: #f8fafc;
+      min-width: 60px;
+      text-align: center;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .elapsed.warning {
+      background: var(--warn);
+      color: #0f172a;
+    }
+
+    @keyframes silentPulse {
+      0%, 49% { background: var(--danger); color: #ffffff; }
+      50%, 100% { background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+    }
+
+    .elapsed.expired {
+      animation: silentPulse 0.9s infinite;
+    }
+
+    .clock-stack {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
       line-height: 1.05;
+      padding-right: 2px;
       font-variant-numeric: tabular-nums;
     }
-    .clocks .now { font-size: 12px; font-weight: 700; }
-    .clocks .start { font-size: 9px; color: var(--muted); }
-    .hint {
+
+    .clock-now {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .clock-start {
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .pip-note {
       position: fixed;
-      bottom: 8px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 11px;
-      color: var(--muted);
-      opacity: 0.85;
-      pointer-events: none;
+      font-size: 0.72rem;
+      color: rgba(226, 232, 240, 0.65);
       text-align: center;
-      max-width: 94vw;
+      pointer-events: none;
+      white-space: nowrap;
     }
-    #pipCanvas, #pipVideo { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div class="widget" id="widget">
-      <span class="handle" id="handle" title="Arrastar">⋮⋮</span>
-      <button class="btn play" id="btnStart" type="button">▶</button>
-      <button class="btn" id="btnReset" type="button">↺</button>
-      <div class="sep"></div>
-      <button class="btn" id="btnMinus" type="button">−5</button>
-      <span class="meta"><strong id="targetLbl">30m</strong></span>
-      <button class="btn" id="btnPlus" type="button">+5</button>
-      <div class="sep"></div>
-      <span class="timer" id="timerLbl">00:00</span>
-      <div class="sep"></div>
-      <div class="clocks">
-        <span class="now" id="nowLbl">--:--</span>
-        <span class="start" id="startLbl">Início --:--</span>
-      </div>
-      <button class="btn pip" id="btnPip" type="button">⧉</button>
+  <div id="pill" class="float-pill" role="region" aria-label="Cronómetro flutuante">
+    <span id="dragHandle" class="drag-handle" title="Arrastar">⋮⋮</span>
+
+    <button id="btnPlay" class="btn btn-play" title="Iniciar / Pausar">▶</button>
+    <button id="btnReset" class="btn btn-icon" title="Zerar">↺</button>
+
+    <button id="btnMinus" class="btn btn-step" title="-5 min">-5</button>
+    <button id="btnTarget" class="btn target-pill" title="Alternar meta (0–60 min)">30m</button>
+    <button id="btnPlus" class="btn btn-step" title="+5 min">+5</button>
+
+    <span class="sep"></span>
+
+    <span id="elapsed" class="elapsed">00:00</span>
+
+    <span class="sep"></span>
+
+    <div class="clock-stack">
+      <span id="clockNow" class="clock-now">--:--</span>
+      <span id="clockStart" class="clock-start">Início --:--</span>
     </div>
+
+    <button id="btnPip" class="btn btn-icon" title="Janela / PiP">⧉</button>
   </div>
-  <div class="hint" id="hint">PiP não tem botões na tela; use Janela Flutuante do tablet para pausar/reiniciar.</div>
-  <canvas id="pipCanvas" width="420" height="72"></canvas>
-  <video id="pipVideo" muted playsinline autoplay></video>
+
+  <div class="pip-note">PiP não tem botões na tela; use Janela Flutuante do tablet para pausar/reiniciar.</div>
 
   <script>
-    // Manifest mínimo em memória (ajuda em alguns navegadores; PWA completo exige arquivo externo + SW)
-    const manifest = {
-      name: "Relógio Exposição",
-      short_name: "Relógio",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#020617",
-      theme_color: "#0f172a"
-    };
-    const mLink = document.createElement("link");
-    mLink.rel = "manifest";
-    mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
-    document.head.appendChild(mLink);
-
-    const widget = document.getElementById("widget");
-    const handle = document.getElementById("handle");
-    const btnStart = document.getElementById("btnStart");
+    const pill = document.getElementById("pill");
+    const dragHandle = document.getElementById("dragHandle");
+    const btnPlay = document.getElementById("btnPlay");
     const btnReset = document.getElementById("btnReset");
     const btnMinus = document.getElementById("btnMinus");
+    const btnTarget = document.getElementById("btnTarget");
     const btnPlus = document.getElementById("btnPlus");
     const btnPip = document.getElementById("btnPip");
-    const targetLbl = document.getElementById("targetLbl");
-    const timerLbl = document.getElementById("timerLbl");
-    const nowLbl = document.getElementById("nowLbl");
-    const startLbl = document.getElementById("startLbl");
-    const pipCanvas = document.getElementById("pipCanvas");
-    const pipVideo = document.getElementById("pipVideo");
-    const ctx = pipCanvas.getContext("2d");
+    const elapsedEl = document.getElementById("elapsed");
+    const clockNowEl = document.getElementById("clockNow");
+    const clockStartEl = document.getElementById("clockStart");
 
-    let targetMin = 30;
-    let elapsed = 0;
+    const targets = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
+    let targetIndex = 6; // 30m
+    let elapsedSec = 0;
     let running = false;
-    let startedAt = null;
-    let startClock = "--:--";
-    let tickId = null;
-    let pipReady = false;
+    let intervalId = null;
+    let startTimeStr = "--:--";
 
-    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
-    const fmtTime = (s) => `${pad(s / 60)}:${pad(s % 60)}`;
-    const fmtClock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    function pad2(n) { return String(n).padStart(2, "0"); }
 
-    function stateOf() {
-      const targetSec = targetMin * 60;
-      if (elapsed >= targetSec) return "overtime";
-      if (elapsed >= Math.max(0, targetSec - 300)) return "warning";
-      return "normal";
+    function formatClock(date = new Date()) {
+      return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
     }
 
-    function drawPip() {
-      const st = stateOf();
-      const blink = Math.floor(Date.now() / 450) % 2 === 0;
-      ctx.fillStyle = st === "overtime" ? (blink ? "#991b1b" : "#450a0a") : st === "warning" ? "#451a03" : "#0f172a";
-      ctx.fillRect(0, 0, pipCanvas.width, pipCanvas.height);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "800 34px system-ui, sans-serif";
-      ctx.textBaseline = "middle";
-      ctx.fillText(fmtTime(elapsed), 18, 36);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "600 16px system-ui, sans-serif";
-      ctx.fillText(`/ ${targetMin}m`, 132, 38);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "700 22px system-ui, sans-serif";
-      ctx.fillText(nowLbl.textContent, 402, 26);
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "500 13px system-ui, sans-serif";
-      ctx.fillText(`Início ${startClock}`, 402, 50);
-      ctx.textAlign = "left";
+    function renderTarget() {
+      const min = targets[targetIndex];
+      btnTarget.textContent = min === 0 ? "∞" : `${min}m`;
     }
 
-    function render() {
-      const now = new Date();
-      nowLbl.textContent = fmtClock(now);
-      targetLbl.textContent = `${targetMin}m`;
-      timerLbl.textContent = fmtTime(elapsed);
-      startLbl.textContent = `Início ${startClock}`;
-      btnStart.textContent = running ? "❚❚" : "▶";
-      widget.classList.remove("warning", "overtime");
-      const st = stateOf();
-      if (st !== "normal") widget.classList.add(st);
-      if ("mediaSession" in navigator) {
-        navigator.mediaSession.playbackState = running ? "playing" : "paused";
-      }
-      drawPip();
-    }
+    function renderTimer() {
+      const m = Math.floor(elapsedSec / 60);
+      const s = elapsedSec % 60;
+      elapsedEl.textContent = `${pad2(m)}:${pad2(s)}`;
 
-    function toggle() {
-      if (running) {
-        running = false;
-        clearInterval(tickId);
-        tickId = null;
-      } else {
-        running = true;
-        if (elapsed === 0 && startClock === "--:--") startClock = fmtClock(new Date());
-        startedAt = Date.now() - elapsed * 1000;
-        tickId = setInterval(() => {
-          elapsed = Math.floor((Date.now() - startedAt) / 1000);
-          render();
-        }, 250);
-      }
-      render();
-    }
-
-    function reset() {
-      running = false;
-      clearInterval(tickId);
-      tickId = null;
-      elapsed = 0;
-      startClock = "--:--";
-      render();
-    }
-
-    btnStart.onclick = toggle;
-    btnReset.onclick = reset;
-    btnMinus.onclick = () => { targetMin = Math.max(5, targetMin - 5); render(); };
-    btnPlus.onclick = () => { targetMin += 5; render(); };
-
-    if ("mediaSession" in navigator) {
-      navigator.mediaSession.setActionHandler("play", () => { if (!running) toggle(); });
-      navigator.mediaSession.setActionHandler("pause", () => { if (running) toggle(); });
-      navigator.mediaSession.setActionHandler("stop", reset);
-    }
-
-    let drag = false, dx = 0, dy = 0;
-    const down = (x, y) => {
-      const r = widget.getBoundingClientRect();
-      drag = true; dx = x - r.left; dy = y - r.top;
-      widget.style.transform = "none";
-      widget.style.left = `${r.left}px`;
-      widget.style.top = `${r.top}px`;
-    };
-    const move = (x, y) => {
-      if (!drag) return;
-      widget.style.left = `${Math.max(4, Math.min(window.innerWidth - widget.offsetWidth - 4, x - dx))}px`;
-      widget.style.top = `${Math.max(4, Math.min(window.innerHeight - widget.offsetHeight - 4, y - dy))}px`;
-    };
-    handle.addEventListener("mousedown", (e) => down(e.clientX, e.clientY));
-    window.addEventListener("mousemove", (e) => move(e.clientX, e.clientY));
-    window.addEventListener("mouseup", () => { drag = false; });
-    handle.addEventListener("touchstart", (e) => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    window.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
-    window.addEventListener("touchend", () => { drag = false; });
-
-    btnPip.onclick = async () => {
-      try {
-        if (!pipReady) {
-          drawPip();
-          pipVideo.srcObject = pipCanvas.captureStream(10);
-          await pipVideo.play();
-          pipReady = true;
+      elapsedEl.classList.remove("warning", "expired");
+      const limitMin = targets[targetIndex];
+      if (limitMin > 0) {
+        const limitSec = limitMin * 60;
+        if (elapsedSec >= limitSec) {
+          elapsedEl.classList.add("expired");
+        } else if (limitSec - elapsedSec <= 300) {
+          elapsedEl.classList.add("warning");
         }
-        if (document.pictureInPictureElement) await document.exitPictureInPicture();
-        else await pipVideo.requestPictureInPicture();
-      } catch {
-        document.getElementById("hint").textContent = "PiP bloqueado neste navegador; use Janela Flutuante do tablet.";
       }
-    };
+    }
 
-    setInterval(render, 1000);
-    render();
+    function setTargetMinutes(nextMin) {
+      const clamped = Math.max(0, Math.min(60, Math.round(nextMin / 5) * 5));
+      targetIndex = targets.indexOf(clamped);
+      if (targetIndex === -1) targetIndex = 6;
+      renderTarget();
+      renderTimer();
+    }
+
+    btnPlay.addEventListener("click", () => {
+      if (!running) {
+        running = true;
+        btnPlay.textContent = "❚❚";
+        if (elapsedSec === 0) {
+          startTimeStr = formatClock();
+          clockStartEl.textContent = `Início ${startTimeStr}`;
+        }
+        intervalId = setInterval(() => {
+          elapsedSec += 1;
+          renderTimer();
+        }, 1000);
+      } else {
+        running = false;
+        btnPlay.textContent = "▶";
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    });
+
+    btnReset.addEventListener("click", () => {
+      running = false;
+      clearInterval(intervalId);
+      intervalId = null;
+      btnPlay.textContent = "▶";
+      elapsedSec = 0;
+      startTimeStr = "--:--";
+      clockStartEl.textContent = "Início --:--";
+      renderTimer();
+    });
+
+    btnMinus.addEventListener("click", () => setTargetMinutes(targets[targetIndex] - 5));
+    btnPlus.addEventListener("click", () => setTargetMinutes(targets[targetIndex] + 5));
+    btnTarget.addEventListener("click", () => {
+      targetIndex = (targetIndex + 1) % targets.length;
+      renderTarget();
+      renderTimer();
+    });
+
+    // Arraste livre dentro da janela
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    dragHandle.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      dragHandle.setPointerCapture(e.pointerId);
+      const rect = pill.getBoundingClientRect();
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      pill.style.position = "fixed";
+      pill.style.margin = "0";
+      pill.style.left = `${rect.left}px`;
+      pill.style.top = `${rect.top}px`;
+    });
+
+    dragHandle.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const maxX = window.innerWidth - pill.offsetWidth - 8;
+      const maxY = window.innerHeight - pill.offsetHeight - 8;
+      const x = Math.max(8, Math.min(maxX, e.clientX - offsetX));
+      const y = Math.max(8, Math.min(maxY, e.clientY - offsetY));
+      pill.style.left = `${x}px`;
+      pill.style.top = `${y}px`;
+    });
+
+    const stopDrag = () => { dragging = false; };
+    dragHandle.addEventListener("pointerup", stopDrag);
+    dragHandle.addEventListener("pointercancel", stopDrag);
+
+    // Tentativa de PiP de documento (quando suportado)
+    btnPip.addEventListener("click", async () => {
+      try {
+        if ("documentPictureInPicture" in window) {
+          const pipWin = await window.documentPictureInPicture.requestWindow({
+            width: Math.min(pill.offsetWidth + 24, 520),
+            height: 76
+          });
+          pipWin.document.head.innerHTML = document.head.innerHTML;
+          pipWin.document.body.appendChild(pill);
+        } else if (document.documentElement.requestFullscreen) {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        }
+      } catch (_) {}
+    });
+
+    function tickClock() {
+      clockNowEl.textContent = formatClock();
+    }
+    tickClock();
+    renderTarget();
+    renderTimer();
+    setInterval(tickClock, 1000);
   </script>
 </body>
 </html>
