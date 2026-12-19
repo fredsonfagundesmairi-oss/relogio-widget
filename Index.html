@@ -1,561 +1,467 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Cronômetro Flutuante - Exposições</title>
-    <!-- Tailwind CSS para estilização responsiva e moderna -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Fonte Inter para máxima legibilidade em palco/púlpito -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #09090b;
-            background-image: radial-gradient(circle at 50% 0%, #18181b 0%, #09090b 75%);
-            color: #f4f4f5;
-            overflow: hidden;
-            touch-action: manipulation;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Widget Relógio & Cronômetro</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --bg: #020617;
+      --pill-bg: #0f172a;
+      --pill-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+      --warn-bg: #451a03;
+      --danger: #ef4444;
+      --danger-bg: #450a0a;
+    }
 
-        /* Dígitos tabulares evitam que a barra "pule" quando os números mudam */
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
-        /* Animação de piscar silenciosa para o estado de tempo estourado (Overtime) */
-        @keyframes overtime-pulse {
-            0%, 100% {
-                background-color: rgba(153, 27, 27, 0.95);
-                border-color: rgba(248, 113, 113, 0.95);
-                box-shadow: 0 0 28px rgba(239, 68, 68, 0.55), 0 10px 25px rgba(0, 0, 0, 0.6);
-            }
-            50% {
-                background-color: rgba(24, 24, 27, 0.95);
-                border-color: rgba(239, 68, 68, 0.35);
-                box-shadow: 0 0 6px rgba(239, 68, 68, 0.15), 0 10px 25px rgba(0, 0, 0, 0.6);
-            }
-        }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 24px;
+      overflow: hidden;
+    }
 
-        .state-overtime {
-            animation: overtime-pulse 1.1s ease-in-out infinite;
-        }
+    .widget {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--pill-bg);
+      border: 1.5px solid var(--pill-border);
+      border-radius: 9999px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+      touch-action: none;
+      z-index: 9999;
+    }
 
-        /* Estado de aviso: últimos 5 minutos */
-        .state-warning {
-            background-color: rgba(120, 53, 15, 0.92);
-            border-color: rgba(245, 158, 11, 0.85);
-            box-shadow: 0 0 22px rgba(245, 158, 11, 0.3), 0 10px 25px rgba(0, 0, 0, 0.55);
-        }
+    .widget.warning {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+    }
 
-        /* Estado normal */
-        .state-normal {
-            background-color: rgba(24, 24, 27, 0.92);
-            border-color: rgba(63, 63, 70, 0.8);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-        }
+    .widget.overtime {
+      animation: flashRed 0.9s infinite;
+    }
 
-        /* Oculta setas padrão do input numérico */
-        input[type=number]::-webkit-inner-spin-button,
-        input[type=number]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input[type=number] {
-            -moz-appearance: textfield;
-        }
+    @keyframes flashRed {
+      0%, 100% {
+        background: var(--danger-bg);
+        border-color: var(--danger);
+        box-shadow: 0 0 22px rgba(239, 68, 68, 0.6);
+      }
+      50% {
+        background: #991b1b;
+        border-color: #fca5a5;
+        box-shadow: 0 0 32px rgba(239, 68, 68, 0.95);
+      }
+    }
 
-        /* Garante que o drag não selecione texto acidentalmente */
-        .no-select {
-            user-select: none;
-            -webkit-user-select: none;
-        }
-    </style>
+    .drag-handle {
+      color: var(--muted);
+      cursor: grab;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      min-width: 74px;
+      text-align: center;
+    }
+
+    .widget.warning .timer-display {
+      color: #fde68a;
+    }
+
+    .widget.overtime .timer-display {
+      color: #ffffff;
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(148, 163, 184, 0.3);
+    }
+
+    .target-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .target-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text);
+      min-width: 30px;
+      text-align: center;
+    }
+
+    button {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 9999px;
+      height: 30px;
+      min-width: 30px;
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    button:active {
+      transform: scale(0.94);
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #fff;
+      min-width: 34px;
+    }
+
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+
+    .btn-float {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      font-size: 12px;
+      padding: 0 10px;
+      gap: 4px;
+    }
+
+    .btn-float:hover {
+      background: rgba(56, 189, 248, 0.25);
+    }
+
+    .clock-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-now {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .clock-start {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Elementos invisíveis usados apenas para gerar o modo Flutuar (PiP) */
+    #pipCanvas, #pipVideo {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
 </head>
-<body class="min-h-screen w-screen relative overflow-hidden">
+<body>
 
-    <!-- Mensagem de feedback (Toast) - Sem uso de alert() -->
-    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-zinc-800/95 border border-zinc-700 text-zinc-100 text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]">
+  <div class="widget" id="widget">
+    <div class="drag-handle" id="dragHandle" title="Arrastar">⋮⋮</div>
+
+    <button class="btn-primary" id="btnStart" title="Iniciar / Pausar">▶</button>
+    <button id="btnReset" title="Reiniciar">↺</button>
+
+    <div class="divider"></div>
+
+    <div class="target-ctrl">
+      <button id="btnMinus" title="-5 min">−5</button>
+      <span class="target-val" id="targetDisplay">30m</span>
+      <button id="btnPlus" title="+5 min">+5</button>
     </div>
 
-    <!-- BARRA FLUTUANTE ULTRACOMPACTA (Widget Puro - Pílula Horizontal Única) -->
-    <div id="floating-bar"
-         class="fixed z-40 top-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full border backdrop-blur-md transition-colors duration-300 state-normal no-select max-w-[98vw] overflow-x-auto"
-         role="region"
-         aria-label="Cronômetro Flutuante">
+    <div class="divider"></div>
 
-        <!-- Alça de Arraste (Drag Handle) -->
-        <div id="drag-handle"
-             class="flex items-center justify-center p-1.5 rounded-full text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 cursor-grab active:cursor-grabbing shrink-0 touch-none"
-             title="Arrastar">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="9" cy="6" r="1.6"/>
-                <circle cx="15" cy="6" r="1.6"/>
-                <circle cx="9" cy="12" r="1.6"/>
-                <circle cx="15" cy="12" r="1.6"/>
-                <circle cx="9" cy="18" r="1.6"/>
-                <circle cx="15" cy="18" r="1.6"/>
-            </svg>
-        </div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
 
-        <!-- Botões de Ação: Iniciar/Pausar e Reiniciar (somente ícones para estilo widget) -->
-        <div class="flex items-center gap-1 shrink-0">
-            <button id="btn-toggle" type="button"
-                    class="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white shadow-sm transition"
-                    title="Iniciar / Pausar"
-                    aria-label="Iniciar ou Pausar">
-                <svg id="icon-play" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="7 4 20 12 7 20 7 4"/>
-                </svg>
-                <svg id="icon-pause" class="hidden" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="6" y="4" width="4" height="16" rx="1"/>
-                    <rect x="14" y="4" width="4" height="16" rx="1"/>
-                </svg>
-            </button>
+    <div class="divider"></div>
 
-            <button id="btn-reset" type="button"
-                    class="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 active:scale-95 transition"
-                    title="Reiniciar"
-                    aria-label="Reiniciar">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-                    <path d="M3 3v5h5"/>
-                </svg>
-            </button>
-        </div>
-
-        <!-- Controle Rápido da Meta (Minutos) -->
-        <div class="flex items-center gap-0.5 bg-zinc-900/80 border border-zinc-700/70 rounded-full px-1 py-0.5 shrink-0" title="Tempo final (min)">
-            <button id="btn-minus-5" type="button"
-                    class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-xs font-bold text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition"
-                    aria-label="Diminuir 5 minutos">
-                -5
-            </button>
-            <div class="flex items-center px-0.5">
-                <input id="target-minutes-input" type="number" min="1" max="300" value="30"
-                       class="w-8 sm:w-9 bg-transparent text-center text-xs sm:text-sm font-bold text-zinc-100 tabular-nums focus:outline-none focus:text-amber-300"
-                       aria-label="Minutos">
-                <span class="text-[10px] text-zinc-400 font-medium pr-0.5">m</span>
-            </div>
-            <button id="btn-plus-5" type="button"
-                    class="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center rounded-full text-xs font-bold text-zinc-300 hover:text-white hover:bg-zinc-700 active:scale-95 transition"
-                    aria-label="Aumentar 5 minutos">
-                +5
-            </button>
-        </div>
-
-        <!-- Cronômetro Principal (Contagem Progressiva Contínua) -->
-        <div class="flex items-center gap-1.5 px-1 shrink-0">
-            <span id="timer-display" class="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-white leading-none">
-                00:00
-            </span>
-            <!-- Badge de Alerta Silencioso (5 min / Tempo Excedido) -->
-            <span id="status-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wide tabular-nums leading-none">
-                5m
-            </span>
-        </div>
-
-        <!-- Divisor vertical -->
-        <div class="h-6 w-px bg-zinc-700/80 shrink-0"></div>
-
-        <!-- Relógio Local + Mini carimbo de Início -->
-        <div class="flex flex-col items-end justify-center leading-tight px-1 shrink-0 min-w-[66px]">
-            <span id="clock-display" class="text-xs sm:text-sm font-semibold tabular-nums text-zinc-100">
-                00:00:00
-            </span>
-            <span id="start-time-stamp" class="text-[10px] font-medium tabular-nums text-zinc-400">
-                Meta: <span id="meta-display">30</span>m
-            </span>
-        </div>
-
-        <!-- Botão Flutuar (Picture-in-Picture para sobrepor o Word no tablet) -->
-        <button id="btn-pip" type="button"
-                class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-sky-600/90 hover:bg-sky-500 active:scale-95 text-white text-xs font-semibold shadow-sm transition shrink-0"
-                title="Flutuar sobre outros apps">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2"/>
-                <rect x="12" y="10" width="8" height="6" rx="1" fill="currentColor"/>
-            </svg>
-            <span>Flutuar</span>
-        </button>
+    <div class="clock-block">
+      <span class="clock-now" id="clockNow">--:--</span>
+      <span class="clock-start" id="clockStart">Início: --:--</span>
     </div>
 
-    <!-- Canvas e Vídeo ocultos usados para gerar o stream do modo Picture-in-Picture (PiP) -->
-    <canvas id="pip-canvas" width="520" height="120" class="hidden"></canvas>
-    <video id="pip-video" class="hidden" muted playsinline autoplay></video>
+    <button class="btn-float" id="btnPip" title="Flutuar sobre outros apps">⧉ Flutuar</button>
+  </div>
 
-    <script>
-        (function () {
-            // Referências de DOM
-            const floatingBar = document.getElementById('floating-bar');
-            const dragHandle = document.getElementById('drag-handle');
-            const timerDisplay = document.getElementById('timer-display');
-            const statusBadge = document.getElementById('status-badge');
-            const clockDisplay = document.getElementById('clock-display');
-            const startTimeStamp = document.getElementById('start-time-stamp');
-            const targetInput = document.getElementById('target-minutes-input');
-            const btnMinus5 = document.getElementById('btn-minus-5');
-            const btnPlus5 = document.getElementById('btn-plus-5');
-            const btnToggle = document.getElementById('btn-toggle');
-            const labelToggle = document.getElementById('label-toggle');
-            const iconPlay = document.getElementById('icon-play');
-            const iconPause = document.getElementById('icon-pause');
-            const btnReset = document.getElementById('btn-reset');
-            const btnPip = document.getElementById('btn-pip');
-            const toast = document.getElementById('toast');
+  <canvas id="pipCanvas" width="460" height="86"></canvas>
+  <video id="pipVideo" muted playsinline autoplay></video>
 
-            const pipCanvas = document.getElementById('pip-canvas');
-            const pipCtx = pipCanvas.getContext('2d');
-            const pipVideo = document.getElementById('pip-video');
+  <script>
+    const widget = document.getElementById('widget');
+    const dragHandle = document.getElementById('dragHandle');
+    const btnStart = document.getElementById('btnStart');
+    const btnReset = document.getElementById('btnReset');
+    const btnMinus = document.getElementById('btnMinus');
+    const btnPlus = document.getElementById('btnPlus');
+    const btnPip = document.getElementById('btnPip');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const clockNow = document.getElementById('clockNow');
+    const clockStart = document.getElementById('clockStart');
+    const pipCanvas = document.getElementById('pipCanvas');
+    const pipVideo = document.getElementById('pipVideo');
+    const ctx = pipCanvas.getContext('2d');
 
-            // Estado da aplicação
-            let isRunning = false;
-            let elapsedSeconds = 0;       // Tempo decorrido em segundos (nunca para ao atingir a meta)
-            let startTimestampMs = null;  // Timestamp de referência para precisão real mesmo em segundo plano
-            let accumulatedMs = 0;        // Tempo acumulado antes da pausa
-            let startClockText = null;    // Horário local em que foi iniciado (ex: "19:30")
-            let targetMinutes = 30;       // Meta padrão: 30 minutos
-            let toastTimer = null;
-            let pipStreamInitialized = false;
+    let targetMinutes = 30;
+    let elapsedSeconds = 0;
+    let running = false;
+    let intervalId = null;
+    let startTimestamp = null;
+    let startLabel = '--:--';
+    let pipStreamInitialized = false;
 
-            /**
-             * Exibe uma notificação discreta na parte inferior (substitui alert()).
-             */
-            function showToast(message) {
-                toast.textContent = message;
-                toast.classList.remove('opacity-0');
-                toast.classList.add('opacity-100');
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => {
-                    toast.classList.remove('opacity-100');
-                    toast.classList.add('opacity-0');
-                }, 3200);
-            }
+    function pad(n) {
+      return String(Math.floor(Math.abs(n))).padStart(2, '0');
+    }
 
-            /**
-             * Formata segundos em MM:SS (ou HH:MM:SS se passar de 60 min).
-             */
-            function formatDuration(totalSec) {
-                const absSec = Math.max(0, Math.floor(totalSec));
-                const hrs = Math.floor(absSec / 3600);
-                const mins = Math.floor((absSec % 3600) / 60);
-                const secs = absSec % 60;
-                const mm = String(mins).padStart(2, '0');
-                const ss = String(secs).padStart(2, '0');
-                if (hrs > 0) {
-                    return `${hrs}:${mm}:${ss}`;
-                }
-                return `${mm}:${ss}`;
-            }
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${pad(m)}:${pad(s)}`;
+    }
 
-            /**
-             * Retorna o horário atual formatado (HH:MM:SS).
-             */
-            function getLocalTimeString(includeSeconds = true) {
-                const now = new Date();
-                const hh = String(now.getHours()).padStart(2, '0');
-                const mm = String(now.getMinutes()).padStart(2, '0');
-                if (!includeSeconds) return `${hh}:${mm}`;
-                const ss = String(now.getSeconds()).padStart(2, '0');
-                return `${hh}:${mm}:${ss}`;
-            }
+    function formatClock(date) {
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
 
-            /**
-             * Atualiza a meta em minutos de forma segura.
-             */
-            function setTargetMinutes(val) {
-                const parsed = parseInt(val, 10);
-                if (isNaN(parsed) || parsed < 1) {
-                    targetMinutes = 1;
-                } else if (parsed > 300) {
-                    targetMinutes = 300;
-                } else {
-                    targetMinutes = parsed;
-                }
-                targetInput.value = targetMinutes;
-                if (!startClockText) {
-                    startTimeStamp.innerHTML = `Meta: <span id="meta-display">${targetMinutes}</span>m`;
-                }
-                updateVisualState();
-            }
+    function updateClock() {
+      const now = new Date();
+      clockNow.textContent = formatClock(now);
+      drawPipFrame();
+    }
 
-            /**
-             * Avalia o estado visual (Normal / Aviso 5 min / Tempo Estourado)
-             * e atualiza a barra e o canvas do PiP.
-             */
-            function updateVisualState() {
-                const targetSeconds = targetMinutes * 60;
-                const remainingSeconds = targetSeconds - elapsedSeconds;
+    function getState() {
+      const targetSec = targetMinutes * 60;
+      const warnSec = Math.max(0, targetSec - 300); // faltando 5 min
+      if (elapsedSeconds >= targetSec && targetSec > 0) return 'overtime';
+      if (elapsedSeconds >= warnSec && targetSec > 0) return 'warning';
+      return 'normal';
+    }
 
-                // Remove classes de estado anteriores
-                floatingBar.classList.remove('state-normal', 'state-warning', 'state-overtime');
+    function render() {
+      const state = getState();
+      timerDisplay.textContent = formatTimer(elapsedSeconds);
+      targetDisplay.textContent = `${targetMinutes}m`;
+      clockStart.textContent = `Início: ${startLabel}`;
+      btnStart.textContent = running ? '❚❚' : '▶';
 
-                let state = 'normal';
-                let badgeText = '';
+      widget.classList.remove('warning', 'overtime');
+      if (state === 'warning') widget.classList.add('warning');
+      if (state === 'overtime') widget.classList.add('overtime');
 
-                if (elapsedSeconds >= targetSeconds) {
-                    // Estado: Tempo estourado -> vermelho piscando, continua contando!
-                    state = 'overtime';
-                    floatingBar.classList.add('state-overtime');
-                    const overSec = elapsedSeconds - targetSeconds;
-                    badgeText = `+${formatDuration(overSec)}`;
-                    statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wide tabular-nums leading-none bg-red-500 text-white';
-                    statusBadge.textContent = badgeText;
-                    statusBadge.classList.remove('hidden');
-                } else if (isRunning && remainingSeconds <= 300 && remainingSeconds > 0) {
-                    // Estado: Faltando 5 minutos ou menos -> âmbar
-                    state = 'warning';
-                    floatingBar.classList.add('state-warning');
-                    badgeText = remainingSeconds <= 60 ? `${remainingSeconds}s` : `${Math.ceil(remainingSeconds / 60)} min`;
-                    statusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wide tabular-nums leading-none bg-amber-400 text-zinc-950';
-                    statusBadge.textContent = badgeText;
-                    statusBadge.classList.remove('hidden');
-                } else {
-                    // Estado: Normal
-                    floatingBar.classList.add('state-normal');
-                    statusBadge.classList.add('hidden');
-                }
+      drawPipFrame();
+    }
 
-                // Desenha frame atualizado no Canvas para o modo Picture-in-Picture
-                drawPipCanvas(state, badgeText);
-            }
+    function toggleStart() {
+      if (running) {
+        running = false;
+        clearInterval(intervalId);
+        intervalId = null;
+      } else {
+        running = true;
+        if (elapsedSeconds === 0 && startLabel === '--:--') {
+          startLabel = formatClock(new Date());
+        }
+        startTimestamp = Date.now() - elapsedSeconds * 1000;
+        intervalId = setInterval(() => {
+          elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
+          render();
+        }, 250);
+      }
+      render();
+    }
 
-            /**
-             * Desenha o cronômetro, selo de status e relógio local no HTML5 Canvas
-             * usado para flutuar sobre o Microsoft Word via Picture-in-Picture.
-             */
-            function drawPipCanvas(state, badgeText) {
-                const w = pipCanvas.width;
-                const h = pipCanvas.height;
-                const nowMs = Date.now();
-                const blinkRed = state === 'overtime' && Math.floor(nowMs / 550) % 2 === 0;
+    function resetTimer() {
+      running = false;
+      clearInterval(intervalId);
+      intervalId = null;
+      elapsedSeconds = 0;
+      startLabel = '--:--';
+      render();
+    }
 
-                // Fundo conforme o estado
-                if (state === 'overtime') {
-                    pipCtx.fillStyle = blinkRed ? '#991b1b' : '#18181b';
-                } else if (state === 'warning') {
-                    pipCtx.fillStyle = '#78350f';
-                } else {
-                    pipCtx.fillStyle = '#18181b';
-                }
-                pipCtx.fillRect(0, 0, w, h);
+    btnStart.addEventListener('click', toggleStart);
+    btnReset.addEventListener('click', resetTimer);
 
-                // Borda interna sutil
-                pipCtx.strokeStyle =
-                    state === 'overtime' ? (blinkRed ? '#fca5a5' : '#ef4444') :
-                    state === 'warning' ? '#f59e0b' : '#3f3f46';
-                pipCtx.lineWidth = 5;
-                pipCtx.strokeRect(3, 3, w - 6, h - 6);
+    btnMinus.addEventListener('click', () => {
+      targetMinutes = Math.max(5, targetMinutes - 5);
+      render();
+    });
 
-                // Tempo principal do cronômetro (esquerda)
-                pipCtx.fillStyle = '#ffffff';
-                pipCtx.font = '800 58px Inter, system-ui, sans-serif';
-                pipCtx.textBaseline = 'middle';
-                pipCtx.textAlign = 'left';
-                const timerText = formatDuration(elapsedSeconds);
-                pipCtx.fillText(timerText, 24, h / 2 + 2);
+    btnPlus.addEventListener('click', () => {
+      targetMinutes += 5;
+      render();
+    });
 
-                // Badge de status (5 min ou +00:01)
-                if (badgeText) {
-                    const bx = timerText.length > 5 ? 255 : 210;
-                    pipCtx.fillStyle = state === 'overtime' ? '#ef4444' : '#fbbf24';
-                    pipCtx.beginPath();
-                    pipCtx.roundRect(bx, h / 2 - 18, 96, 36, 18);
-                    pipCtx.fill();
+    // Arrastar widget na tela (mouse e toque)
+    let isDragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
 
-                    pipCtx.fillStyle = state === 'overtime' ? '#ffffff' : '#09090b';
-                    pipCtx.font = '700 18px Inter, system-ui, sans-serif';
-                    pipCtx.textAlign = 'center';
-                    pipCtx.fillText(badgeText, bx + 48, h / 2 + 1);
-                }
+    function startDrag(clientX, clientY) {
+      const rect = widget.getBoundingClientRect();
+      isDragging = true;
+      offsetX = clientX - rect.left;
+      offsetY = clientY - rect.top;
+      widget.style.transform = 'none';
+      widget.style.left = `${rect.left}px`;
+      widget.style.top = `${rect.top}px`;
+    }
 
-                // Relógio local e horário de início (direita)
-                pipCtx.fillStyle = '#e4e4e7';
-                pipCtx.font = '600 28px Inter, system-ui, sans-serif';
-                pipCtx.textAlign = 'right';
-                pipCtx.fillText(getLocalTimeString(true), w - 24, h / 2 - 12);
+    function moveDrag(clientX, clientY) {
+      if (!isDragging) return;
+      const maxX = window.innerWidth - widget.offsetWidth;
+      const maxY = window.innerHeight - widget.offsetHeight;
+      const x = Math.max(4, Math.min(maxX - 4, clientX - offsetX));
+      const y = Math.max(4, Math.min(maxY - 4, clientY - offsetY));
+      widget.style.left = `${x}px`;
+      widget.style.top = `${y}px`;
+    }
 
-                pipCtx.fillStyle = state === 'normal' ? '#a1a1aa' : '#fde68a';
-                pipCtx.font = '500 17px Inter, system-ui, sans-serif';
-                const subText = startClockText ? `Início: ${startClockText}` : `Meta: ${targetMinutes}m`;
-                pipCtx.fillText(subText, w - 24, h / 2 + 20);
-            }
+    function endDrag() {
+      isDragging = false;
+    }
 
-            /**
-             * Loop principal de atualização (alta precisão com Date.now).
-             */
-            function tick() {
-                clockDisplay.textContent = getLocalTimeString(true);
+    dragHandle.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
 
-                if (isRunning && startTimestampMs !== null) {
-                    const totalMs = accumulatedMs + (Date.now() - startTimestampMs);
-                    elapsedSeconds = Math.floor(totalMs / 1000);
-                    timerDisplay.textContent = formatDuration(elapsedSeconds);
-                }
+    dragHandle.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      startDrag(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      const t = e.touches[0];
+      moveDrag(t.clientX, t.clientY);
+    }, { passive: true });
+    window.addEventListener('touchend', endDrag);
 
-                updateVisualState();
-            }
+    // Desenho para Picture-in-Picture (Flutuar sobre o Word)
+    function drawPipFrame() {
+      const w = pipCanvas.width;
+      const h = pipCanvas.height;
+      const state = getState();
+      const blink = Math.floor(Date.now() / 450) % 2 === 0;
 
-            /**
-             * Inicia ou pausa o cronômetro.
-             */
-            function toggleTimer() {
-                if (!isRunning) {
-                    isRunning = true;
-                    startTimestampMs = Date.now();
-                    if (!startClockText) {
-                        startClockText = getLocalTimeString(false);
-                        startTimeStamp.textContent = `Início ${startClockText}`;
-                    }
-                    iconPlay.classList.add('hidden');
-                    iconPause.classList.remove('hidden');
-                    btnToggle.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
-                    btnToggle.classList.add('bg-amber-600', 'hover:bg-amber-500');
-                } else {
-                    isRunning = false;
-                    accumulatedMs += Date.now() - startTimestampMs;
-                    startTimestampMs = null;
-                    iconPlay.classList.remove('hidden');
-                    iconPause.classList.add('hidden');
-                    btnToggle.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-                    btnToggle.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-                }
-                tick();
-            }
+      if (state === 'overtime') {
+        ctx.fillStyle = blink ? '#991b1b' : '#450a0a';
+      } else if (state === 'warning') {
+        ctx.fillStyle = '#451a03';
+      } else {
+        ctx.fillStyle = '#0f172a';
+      }
+      ctx.fillRect(0, 0, w, h);
 
-            /**
-             * Reinicia o cronômetro completamente.
-             */
-            function resetTimer() {
-                isRunning = false;
-                elapsedSeconds = 0;
-                accumulatedMs = 0;
-                startTimestampMs = null;
-                startClockText = null;
+      ctx.strokeStyle = state === 'overtime'
+        ? (blink ? '#fca5a5' : '#ef4444')
+        : state === 'warning' ? '#f59e0b' : '#334155';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, w - 4, h - 4);
 
-                timerDisplay.textContent = '00:00';
-                startTimeStamp.innerHTML = `Meta: <span id="meta-display">${targetMinutes}</span>m`;
-                iconPlay.classList.remove('hidden');
-                iconPause.classList.add('hidden');
-                btnToggle.classList.remove('bg-amber-600', 'hover:bg-amber-500');
-                btnToggle.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-                updateVisualState();
-            }
+      // Cronômetro
+      ctx.fillStyle = state === 'warning' ? '#fde68a' : '#ffffff';
+      ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(formatTimer(elapsedSeconds), 22, h / 2 + 1);
 
-            /**
-             * Ativa/Desativa o modo Picture-in-Picture (PiP) para flutuar sobre o Word.
-             */
-            async function togglePictureInPicture() {
-                try {
-                    if (document.pictureInPictureElement) {
-                        await document.exitPictureInPicture();
-                        return;
-                    }
+      // Meta
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(`/ ${targetMinutes}m`, 160, h / 2 + 3);
 
-                    if (!document.pictureInPictureEnabled) {
-                        showToast('Seu navegador não suporta janela flutuante (PiP). Use o Chrome no tablet.');
-                        return;
-                    }
+      // Hora atual e início
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(clockNow.textContent, w - 22, h / 2 - 11);
 
-                    // Garante que o canvas já tenha um frame desenhado
-                    updateVisualState();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillText(`Início ${startLabel}`, w - 22, h / 2 + 18);
+    }
 
-                    if (!pipStreamInitialized) {
-                        const stream = pipCanvas.captureStream(5); // 5 FPS é leve e economiza bateria no tablet
-                        pipVideo.srcObject = stream;
-                        pipStreamInitialized = true;
-                    }
+    btnPip.addEventListener('click', async () => {
+      try {
+        if (!pipStreamInitialized) {
+          drawPipFrame();
+          const stream = pipCanvas.captureStream(10);
+          pipVideo.srcObject = stream;
+          await pipVideo.play();
+          pipStreamInitialized = true;
+        }
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          await pipVideo.requestPictureInPicture();
+        }
+      } catch (err) {
+        alert('Seu navegador não permitiu o modo flutuante automático. Use a Janela Flutuante do próprio tablet.');
+      }
+    });
 
-                    await pipVideo.play();
-                    await pipVideo.requestPictureInPicture();
-                    showToast('Janela flutuante ativada! Agora você pode abrir o Word.');
-                } catch (err) {
-                    console.error('Erro ao iniciar PiP:', err);
-                    showToast('Não foi possível abrir o modo flutuante. Toque novamente em Flutuar.');
-                }
-            }
-
-            /**
-             * Arraste suave da barra flutuante (suporte a Mouse e Toque no tablet).
-             */
-            function setupDragging() {
-                let isDragging = false;
-                let offsetX = 0;
-                let offsetY = 0;
-
-                function startDrag(clientX, clientY) {
-                    isDragging = true;
-                    const rect = floatingBar.getBoundingClientRect();
-                    // Remove centralização por transform na primeira vez que arrasta
-                    floatingBar.style.transform = 'none';
-                    floatingBar.style.left = `${rect.left}px`;
-                    floatingBar.style.top = `${rect.top}px`;
-                    offsetX = clientX - rect.left;
-                    offsetY = clientY - rect.top;
-                }
-
-                function moveDrag(clientX, clientY) {
-                    if (!isDragging) return;
-                    const rect = floatingBar.getBoundingClientRect();
-                    let newX = clientX - offsetX;
-                    let newY = clientY - offsetY;
-
-                    // Mantém a barra sempre dentro dos limites visíveis da tela
-                    const maxX = Math.max(0, window.innerWidth - rect.width);
-                    const maxY = Math.max(0, window.innerHeight - rect.height);
-                    newX = Math.min(Math.max(4, newX), maxX - 4);
-                    newY = Math.min(Math.max(4, newY), maxY - 4);
-
-                    floatingBar.style.left = `${newX}px`;
-                    floatingBar.style.top = `${newY}px`;
-                }
-
-                function endDrag() {
-                    isDragging = false;
-                }
-
-                // Mouse
-                dragHandle.addEventListener('mousedown', (e) => {
-                    e.preventDefault();
-                    startDrag(e.clientX, e.clientY);
-                });
-                window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
-                window.addEventListener('mouseup', endDrag);
-
-                // Toque (Tablet / Celular)
-                dragHandle.addEventListener('touchstart', (e) => {
-                    if (e.touches.length === 1) {
-                        const t = e.touches[0];
-                        startDrag(t.clientX, t.clientY);
-                    }
-                }, { passive: true });
-
-                window.addEventListener('touchmove', (e) => {
-                    if (isDragging && e.touches.length === 1) {
-                        const t = e.touches[0];
-                        moveDrag(t.clientX, t.clientY);
-                    }
-                }, { passive: true });
-
-                window.addEventListener('touchend', endDrag);
-            }
-
-            // Listeners dos botões e controles
-            btnToggle.addEventListener('click', toggleTimer);
-            btnReset.addEventListener('click', resetTimer);
-            btnPip.addEventListener('click', togglePictureInPicture);
-
-            btnMinus5.addEventListener('click', () => setTargetMinutes(targetMinutes - 5));
-            btnPlus5.addEventListener('click', () => setTargetMinutes(targetMinutes + 5));
-            targetInput.addEventListener('change', (e) => setTargetMinutes(e.target.value));
-
-            // Inicialização
-            setupDragging();
-            tick();
-            setInterval(tick, 250);
-        })();
-    </script>
+    setInterval(updateClock, 1000);
+    updateClock();
+    render();
+  </script>
 </body>
 </html>
