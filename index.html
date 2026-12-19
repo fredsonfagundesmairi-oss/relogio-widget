@@ -3,464 +3,297 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Widget Relógio & Cronômetro</title>
+  <title>Relógio Exposição</title>
   <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <style>
     :root {
       --bg: #020617;
-      --pill-bg: #0f172a;
-      --pill-border: #334155;
+      --pill: rgba(15, 23, 42, 0.96);
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --warn: #f59e0b;
       --warn-bg: #451a03;
-      --danger: #ef4444;
+      --warn: #f59e0b;
       --danger-bg: #450a0a;
+      --danger: #ef4444;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    body {
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      height: 100%;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      min-height: 100vh;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      padding-top: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
-
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
     .widget {
       position: fixed;
-      top: 24px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      background: var(--pill-bg);
-      border: 1.5px solid var(--pill-border);
-      border-radius: 9999px;
-      padding: 8px 14px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-      white-space: nowrap;
-      transition: background-color 0.25s ease, border-color 0.25s ease;
+      gap: 6px;
+      max-width: calc(100vw - 16px);
+      background: var(--pill);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
       touch-action: none;
       z-index: 9999;
     }
-
-    .widget.warning {
-      background: var(--warn-bg);
-      border-color: var(--warn);
+    .widget.warning { background: var(--warn-bg); border-color: var(--warn); }
+    .widget.overtime { animation: blink 0.85s infinite; }
+    @keyframes blink {
+      0%, 100% { background: var(--danger-bg); border-color: var(--danger); }
+      50% { background: #991b1b; border-color: #fca5a5; }
     }
-
-    .widget.overtime {
-      animation: flashRed 0.9s infinite;
-    }
-
-    @keyframes flashRed {
-      0%, 100% {
-        background: var(--danger-bg);
-        border-color: var(--danger);
-        box-shadow: 0 0 22px rgba(239, 68, 68, 0.6);
-      }
-      50% {
-        background: #991b1b;
-        border-color: #fca5a5;
-        box-shadow: 0 0 32px rgba(239, 68, 68, 0.95);
-      }
-    }
-
-    .drag-handle {
-      color: var(--muted);
-      cursor: grab;
-      font-size: 16px;
-      line-height: 1;
-      padding: 0 2px;
-      display: flex;
-      align-items: center;
-    }
-
-    .drag-handle:active {
-      cursor: grabbing;
-    }
-
-    .timer-display {
-      font-variant-numeric: tabular-nums;
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      min-width: 74px;
-      text-align: center;
-    }
-
-    .widget.warning .timer-display {
-      color: #fde68a;
-    }
-
-    .widget.overtime .timer-display {
-      color: #ffffff;
-    }
-
-    .divider {
-      width: 1px;
-      height: 24px;
-      background: rgba(148, 163, 184, 0.3);
-    }
-
-    .target-ctrl {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .target-val {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: var(--text);
-      min-width: 30px;
-      text-align: center;
-    }
-
-    button {
-      border: none;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      border-radius: 9999px;
-      height: 30px;
-      min-width: 30px;
+    .handle { color: var(--muted); cursor: grab; font-size: 13px; padding: 0 2px; }
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      height: 28px;
+      min-width: 28px;
       padding: 0 8px;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.09);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-
-    button:hover {
-      background: rgba(255, 255, 255, 0.18);
-    }
-
-    button:active {
-      transform: scale(0.94);
-    }
-
-    .btn-primary {
-      background: #0284c7;
-      color: #fff;
-      min-width: 34px;
-    }
-
-    .btn-primary:hover {
-      background: #0369a1;
-    }
-
-    .btn-float {
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--accent);
-      font-size: 12px;
-      padding: 0 10px;
       gap: 4px;
     }
-
-    .btn-float:hover {
-      background: rgba(56, 189, 248, 0.25);
+    .btn.play { background: #0284c7; }
+    .btn.pip { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .sep { width: 1px; height: 18px; background: rgba(148, 163, 184, 0.25); }
+    .meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .meta strong { color: var(--text); font-weight: 600; }
+    .timer {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.3px;
+      padding: 0 2px;
     }
-
-    .clock-block {
+    .clocks {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      line-height: 1.1;
+      line-height: 1.05;
       font-variant-numeric: tabular-nums;
     }
-
-    .clock-now {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .clock-start {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    /* Elementos invisíveis usados apenas para gerar o modo Flutuar (PiP) */
-    #pipCanvas, #pipVideo {
+    .clocks .now { font-size: 12px; font-weight: 700; }
+    .clocks .start { font-size: 9px; color: var(--muted); }
+    .hint {
       position: fixed;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.85;
       pointer-events: none;
+      text-align: center;
+      max-width: 94vw;
     }
+    #pipCanvas, #pipVideo { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   </style>
 </head>
 <body>
-
-  <div class="widget" id="widget">
-    <div class="drag-handle" id="dragHandle" title="Arrastar">⋮⋮</div>
-
-    <button class="btn-primary" id="btnStart" title="Iniciar / Pausar">▶</button>
-    <button id="btnReset" title="Reiniciar">↺</button>
-
-    <div class="divider"></div>
-
-    <div class="target-ctrl">
-      <button id="btnMinus" title="-5 min">−5</button>
-      <span class="target-val" id="targetDisplay">30m</span>
-      <button id="btnPlus" title="+5 min">+5</button>
+  <div class="stage">
+    <div class="widget" id="widget">
+      <span class="handle" id="handle" title="Arrastar">⋮⋮</span>
+      <button class="btn play" id="btnStart" type="button">▶</button>
+      <button class="btn" id="btnReset" type="button">↺</button>
+      <div class="sep"></div>
+      <button class="btn" id="btnMinus" type="button">−5</button>
+      <span class="meta"><strong id="targetLbl">30m</strong></span>
+      <button class="btn" id="btnPlus" type="button">+5</button>
+      <div class="sep"></div>
+      <span class="timer" id="timerLbl">00:00</span>
+      <div class="sep"></div>
+      <div class="clocks">
+        <span class="now" id="nowLbl">--:--</span>
+        <span class="start" id="startLbl">Início --:--</span>
+      </div>
+      <button class="btn pip" id="btnPip" type="button">⧉</button>
     </div>
-
-    <div class="divider"></div>
-
-    <div class="timer-display" id="timerDisplay">00:00</div>
-
-    <div class="divider"></div>
-
-    <div class="clock-block">
-      <span class="clock-now" id="clockNow">--:--</span>
-      <span class="clock-start" id="clockStart">Início: --:--</span>
-    </div>
-
-    <button class="btn-float" id="btnPip" title="Flutuar sobre outros apps">⧉ Flutuar</button>
   </div>
-
-  <canvas id="pipCanvas" width="460" height="86"></canvas>
+  <div class="hint" id="hint">PiP não tem botões na tela; use Janela Flutuante do tablet para pausar/reiniciar.</div>
+  <canvas id="pipCanvas" width="420" height="72"></canvas>
   <video id="pipVideo" muted playsinline autoplay></video>
 
   <script>
-    const widget = document.getElementById('widget');
-    const dragHandle = document.getElementById('dragHandle');
-    const btnStart = document.getElementById('btnStart');
-    const btnReset = document.getElementById('btnReset');
-    const btnMinus = document.getElementById('btnMinus');
-    const btnPlus = document.getElementById('btnPlus');
-    const btnPip = document.getElementById('btnPip');
-    const targetDisplay = document.getElementById('targetDisplay');
-    const timerDisplay = document.getElementById('timerDisplay');
-    const clockNow = document.getElementById('clockNow');
-    const clockStart = document.getElementById('clockStart');
-    const pipCanvas = document.getElementById('pipCanvas');
-    const pipVideo = document.getElementById('pipVideo');
-    const ctx = pipCanvas.getContext('2d');
+    // Manifest mínimo em memória (ajuda em alguns navegadores; PWA completo exige arquivo externo + SW)
+    const manifest = {
+      name: "Relógio Exposição",
+      short_name: "Relógio",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#020617",
+      theme_color: "#0f172a"
+    };
+    const mLink = document.createElement("link");
+    mLink.rel = "manifest";
+    mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    document.head.appendChild(mLink);
 
-    let targetMinutes = 30;
-    let elapsedSeconds = 0;
+    const widget = document.getElementById("widget");
+    const handle = document.getElementById("handle");
+    const btnStart = document.getElementById("btnStart");
+    const btnReset = document.getElementById("btnReset");
+    const btnMinus = document.getElementById("btnMinus");
+    const btnPlus = document.getElementById("btnPlus");
+    const btnPip = document.getElementById("btnPip");
+    const targetLbl = document.getElementById("targetLbl");
+    const timerLbl = document.getElementById("timerLbl");
+    const nowLbl = document.getElementById("nowLbl");
+    const startLbl = document.getElementById("startLbl");
+    const pipCanvas = document.getElementById("pipCanvas");
+    const pipVideo = document.getElementById("pipVideo");
+    const ctx = pipCanvas.getContext("2d");
+
+    let targetMin = 30;
+    let elapsed = 0;
     let running = false;
-    let intervalId = null;
-    let startTimestamp = null;
-    let startLabel = '--:--';
-    let pipStreamInitialized = false;
+    let startedAt = null;
+    let startClock = "--:--";
+    let tickId = null;
+    let pipReady = false;
 
-    function pad(n) {
-      return String(Math.floor(Math.abs(n))).padStart(2, '0');
+    const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+    const fmtTime = (s) => `${pad(s / 60)}:${pad(s % 60)}`;
+    const fmtClock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    function stateOf() {
+      const targetSec = targetMin * 60;
+      if (elapsed >= targetSec) return "overtime";
+      if (elapsed >= Math.max(0, targetSec - 300)) return "warning";
+      return "normal";
     }
 
-    function formatTimer(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${pad(m)}:${pad(s)}`;
-    }
-
-    function formatClock(date) {
-      return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-    }
-
-    function updateClock() {
-      const now = new Date();
-      clockNow.textContent = formatClock(now);
-      drawPipFrame();
-    }
-
-    function getState() {
-      const targetSec = targetMinutes * 60;
-      const warnSec = Math.max(0, targetSec - 300); // faltando 5 min
-      if (elapsedSeconds >= targetSec && targetSec > 0) return 'overtime';
-      if (elapsedSeconds >= warnSec && targetSec > 0) return 'warning';
-      return 'normal';
+    function drawPip() {
+      const st = stateOf();
+      const blink = Math.floor(Date.now() / 450) % 2 === 0;
+      ctx.fillStyle = st === "overtime" ? (blink ? "#991b1b" : "#450a0a") : st === "warning" ? "#451a03" : "#0f172a";
+      ctx.fillRect(0, 0, pipCanvas.width, pipCanvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fmtTime(elapsed), 18, 36);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "600 16px system-ui, sans-serif";
+      ctx.fillText(`/ ${targetMin}m`, 132, 38);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 22px system-ui, sans-serif";
+      ctx.fillText(nowLbl.textContent, 402, 26);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 13px system-ui, sans-serif";
+      ctx.fillText(`Início ${startClock}`, 402, 50);
+      ctx.textAlign = "left";
     }
 
     function render() {
-      const state = getState();
-      timerDisplay.textContent = formatTimer(elapsedSeconds);
-      targetDisplay.textContent = `${targetMinutes}m`;
-      clockStart.textContent = `Início: ${startLabel}`;
-      btnStart.textContent = running ? '❚❚' : '▶';
-
-      widget.classList.remove('warning', 'overtime');
-      if (state === 'warning') widget.classList.add('warning');
-      if (state === 'overtime') widget.classList.add('overtime');
-
-      drawPipFrame();
+      const now = new Date();
+      nowLbl.textContent = fmtClock(now);
+      targetLbl.textContent = `${targetMin}m`;
+      timerLbl.textContent = fmtTime(elapsed);
+      startLbl.textContent = `Início ${startClock}`;
+      btnStart.textContent = running ? "❚❚" : "▶";
+      widget.classList.remove("warning", "overtime");
+      const st = stateOf();
+      if (st !== "normal") widget.classList.add(st);
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = running ? "playing" : "paused";
+      }
+      drawPip();
     }
 
-    function toggleStart() {
+    function toggle() {
       if (running) {
         running = false;
-        clearInterval(intervalId);
-        intervalId = null;
+        clearInterval(tickId);
+        tickId = null;
       } else {
         running = true;
-        if (elapsedSeconds === 0 && startLabel === '--:--') {
-          startLabel = formatClock(new Date());
-        }
-        startTimestamp = Date.now() - elapsedSeconds * 1000;
-        intervalId = setInterval(() => {
-          elapsedSeconds = Math.floor((Date.now() - startTimestamp) / 1000);
+        if (elapsed === 0 && startClock === "--:--") startClock = fmtClock(new Date());
+        startedAt = Date.now() - elapsed * 1000;
+        tickId = setInterval(() => {
+          elapsed = Math.floor((Date.now() - startedAt) / 1000);
           render();
         }, 250);
       }
       render();
     }
 
-    function resetTimer() {
+    function reset() {
       running = false;
-      clearInterval(intervalId);
-      intervalId = null;
-      elapsedSeconds = 0;
-      startLabel = '--:--';
+      clearInterval(tickId);
+      tickId = null;
+      elapsed = 0;
+      startClock = "--:--";
       render();
     }
 
-    btnStart.addEventListener('click', toggleStart);
-    btnReset.addEventListener('click', resetTimer);
+    btnStart.onclick = toggle;
+    btnReset.onclick = reset;
+    btnMinus.onclick = () => { targetMin = Math.max(5, targetMin - 5); render(); };
+    btnPlus.onclick = () => { targetMin += 5; render(); };
 
-    btnMinus.addEventListener('click', () => {
-      targetMinutes = Math.max(5, targetMinutes - 5);
-      render();
-    });
-
-    btnPlus.addEventListener('click', () => {
-      targetMinutes += 5;
-      render();
-    });
-
-    // Arrastar widget na tela (mouse e toque)
-    let isDragging = false;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    function startDrag(clientX, clientY) {
-      const rect = widget.getBoundingClientRect();
-      isDragging = true;
-      offsetX = clientX - rect.left;
-      offsetY = clientY - rect.top;
-      widget.style.transform = 'none';
-      widget.style.left = `${rect.left}px`;
-      widget.style.top = `${rect.top}px`;
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.setActionHandler("play", () => { if (!running) toggle(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (running) toggle(); });
+      navigator.mediaSession.setActionHandler("stop", reset);
     }
 
-    function moveDrag(clientX, clientY) {
-      if (!isDragging) return;
-      const maxX = window.innerWidth - widget.offsetWidth;
-      const maxY = window.innerHeight - widget.offsetHeight;
-      const x = Math.max(4, Math.min(maxX - 4, clientX - offsetX));
-      const y = Math.max(4, Math.min(maxY - 4, clientY - offsetY));
-      widget.style.left = `${x}px`;
-      widget.style.top = `${y}px`;
-    }
+    let drag = false, dx = 0, dy = 0;
+    const down = (x, y) => {
+      const r = widget.getBoundingClientRect();
+      drag = true; dx = x - r.left; dy = y - r.top;
+      widget.style.transform = "none";
+      widget.style.left = `${r.left}px`;
+      widget.style.top = `${r.top}px`;
+    };
+    const move = (x, y) => {
+      if (!drag) return;
+      widget.style.left = `${Math.max(4, Math.min(window.innerWidth - widget.offsetWidth - 4, x - dx))}px`;
+      widget.style.top = `${Math.max(4, Math.min(window.innerHeight - widget.offsetHeight - 4, y - dy))}px`;
+    };
+    handle.addEventListener("mousedown", (e) => down(e.clientX, e.clientY));
+    window.addEventListener("mousemove", (e) => move(e.clientX, e.clientY));
+    window.addEventListener("mouseup", () => { drag = false; });
+    handle.addEventListener("touchstart", (e) => down(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    window.addEventListener("touchend", () => { drag = false; });
 
-    function endDrag() {
-      isDragging = false;
-    }
-
-    dragHandle.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
-    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
-    window.addEventListener('mouseup', endDrag);
-
-    dragHandle.addEventListener('touchstart', (e) => {
-      const t = e.touches[0];
-      startDrag(t.clientX, t.clientY);
-    }, { passive: true });
-    window.addEventListener('touchmove', (e) => {
-      if (!isDragging) return;
-      const t = e.touches[0];
-      moveDrag(t.clientX, t.clientY);
-    }, { passive: true });
-    window.addEventListener('touchend', endDrag);
-
-    // Desenho para Picture-in-Picture (Flutuar sobre o Word)
-    function drawPipFrame() {
-      const w = pipCanvas.width;
-      const h = pipCanvas.height;
-      const state = getState();
-      const blink = Math.floor(Date.now() / 450) % 2 === 0;
-
-      if (state === 'overtime') {
-        ctx.fillStyle = blink ? '#991b1b' : '#450a0a';
-      } else if (state === 'warning') {
-        ctx.fillStyle = '#451a03';
-      } else {
-        ctx.fillStyle = '#0f172a';
-      }
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.strokeStyle = state === 'overtime'
-        ? (blink ? '#fca5a5' : '#ef4444')
-        : state === 'warning' ? '#f59e0b' : '#334155';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, w - 4, h - 4);
-
-      // Cronômetro
-      ctx.fillStyle = state === 'warning' ? '#fde68a' : '#ffffff';
-      ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillText(formatTimer(elapsedSeconds), 22, h / 2 + 1);
-
-      // Meta
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`/ ${targetMinutes}m`, 160, h / 2 + 3);
-
-      // Hora atual e início
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(clockNow.textContent, w - 22, h / 2 - 11);
-
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`Início ${startLabel}`, w - 22, h / 2 + 18);
-    }
-
-    btnPip.addEventListener('click', async () => {
+    btnPip.onclick = async () => {
       try {
-        if (!pipStreamInitialized) {
-          drawPipFrame();
-          const stream = pipCanvas.captureStream(10);
-          pipVideo.srcObject = stream;
+        if (!pipReady) {
+          drawPip();
+          pipVideo.srcObject = pipCanvas.captureStream(10);
           await pipVideo.play();
-          pipStreamInitialized = true;
+          pipReady = true;
         }
-        if (document.pictureInPictureElement) {
-          await document.exitPictureInPicture();
-        } else {
-          await pipVideo.requestPictureInPicture();
-        }
-      } catch (err) {
-        alert('Seu navegador não permitiu o modo flutuante automático. Use a Janela Flutuante do próprio tablet.');
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await pipVideo.requestPictureInPicture();
+      } catch {
+        document.getElementById("hint").textContent = "PiP bloqueado neste navegador; use Janela Flutuante do tablet.";
       }
-    });
+    };
 
-    setInterval(updateClock, 1000);
-    updateClock();
+    setInterval(render, 1000);
     render();
   </script>
 </body>
