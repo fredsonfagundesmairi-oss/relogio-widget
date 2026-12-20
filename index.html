@@ -222,42 +222,107 @@
     }
 
     function drawPipFrame() {
-      const { limitMin, state } = getTimerState();
-      const blinkOn = Math.floor(Date.now() / 450) % 2 === 0;
+    function drawRoundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+function drawPipFrame() {
+  const { limitMin, state } = getTimerState();
+  const limitSec = limitMin * 60;
+  const blinkOn = Math.floor(Date.now() / 450) % 2 === 0;
+  const progress = limitSec > 0 ? Math.min(1, elapsedSec / limitSec) : 0;
 
-      let badgeBg = "#1e293b";
-      let badgeFg = "#f8fafc";
-      if (state === "warning") {
-        badgeBg = "#f59e0b";
-        badgeFg = "#0f172a";
-      } else if (state === "expired") {
-        badgeBg = blinkOn ? "#ef4444" : "#3f1d24";
-        badgeFg = blinkOn ? "#ffffff" : "#fca5a5";
-      }
+  // Fundo escuro limpo
+  ctx.fillStyle = "#0b1020";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = badgeBg;
-      ctx.fillRect(16, 18, 250, 84);
+  // Pílula principal estilosa
+  let borderCol = "rgba(148, 163, 184, 0.35)";
+  let accentCol = "#3b82f6";
+  let timeCol = "#f8fafc";
 
-      const m = Math.floor(elapsedSec / 60);
-      const s = elapsedSec % 60;
-      ctx.fillStyle = badgeFg;
-      ctx.font = "bold 46px monospace";
-      ctx.fillText(`${pad2(m)}:${pad2(s)}`, 30, 74);
+  if (state === "warning") {
+    borderCol = "rgba(245, 158, 11, 0.85)";
+    accentCol = "#f59e0b";
+    timeCol = "#fbbf24";
+  } else if (state === "expired") {
+    borderCol = blinkOn ? "#ef4444" : "rgba(239, 68, 68, 0.35)";
+    accentCol = "#ef4444";
+    timeCol = blinkOn ? "#ffffff" : "#fca5a5";
+  }
 
-      ctx.font = "bold 20px sans-serif";
-      ctx.fillText(limitMin === 0 ? "/ ∞" : `/ ${limitMin}m`, 178, 72);
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  if (state === "expired" && blinkOn) {
+    grad.addColorStop(0, "#7f1d1d");
+    grad.addColorStop(1, "#450a0a");
+  } else {
+    grad.addColorStop(0, "#141b2d");
+    grad.addColorStop(1, "#0f172a");
+  }
 
-      ctx.fillStyle = "#eef3fa";
-      ctx.font = "bold 32px monospace";
-      ctx.fillText(formatClock(), 292, 58);
+  drawRoundRect(10, 10, canvas.width - 20, canvas.height - 20, 44);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = borderCol;
+  ctx.stroke();
 
-      ctx.fillStyle = "#98a6ba";
-      ctx.font = "18px sans-serif";
-      ctx.fillText(`Início ${startTimeStr}`, 292, 92);
+  // Indicador colorido (bolinha)
+  ctx.beginPath();
+  ctx.arc(46, 55, 8, 0, Math.PI * 2);
+  ctx.fillStyle = accentCol;
+  ctx.fill();
+
+  // Tempo decorrido
+  const m = Math.floor(elapsedSec / 60);
+  const s = elapsedSec % 60;
+  ctx.fillStyle = timeCol;
+  ctx.font = "bold 50px ui-monospace, Menlo, Consolas, monospace";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${pad2(m)}:${pad2(s)}`, 72, 52);
+
+  // Meta
+  ctx.fillStyle = "rgba(203, 213, 225, 0.78)";
+  ctx.font = "600 22px system-ui, sans-serif";
+  ctx.fillText(limitMin === 0 ? "/ ∞" : `/ ${limitMin}m`, 245, 55);
+
+  // Divisor vertical
+  ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+  ctx.fillRect(365, 28, 2, 54);
+
+  // Hora atual e início
+  ctx.fillStyle = "#f1f5f9";
+  ctx.font = "bold 36px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillText(formatClock(), 392, 42);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 18px system-ui, sans-serif";
+  ctx.fillText(`Início ${startTimeStr}`, 394, 74);
+
+  // Barra fina de progresso no rodapé interno da pílula
+  if (limitSec > 0) {
+    const barX = 72;
+    const barY = 82;
+    const barW = 260;
+    const barH = 5;
+    drawRoundRect(barX, barY, barW, barH, 3);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fill();
+
+    if (progress > 0) {
+      drawRoundRect(barX, barY, Math.max(8, barW * progress), barH, 3);
+      ctx.fillStyle = accentCol;
+      ctx.fill();
     }
+  }
+}
+
 
     async function ensurePipStream() {
       if (pipReady) return;
